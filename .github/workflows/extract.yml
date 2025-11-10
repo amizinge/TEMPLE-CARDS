@@ -1,0 +1,40 @@
+name: Extract ZIP and Push
+
+on:
+  workflow_dispatch: # Run manually from the Actions tab
+  push:
+    paths:
+      - '*.zip'  # Trigger whenever you upload a ZIP file
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Install unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Extract ZIP contents
+        run: |
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Extracting $ZIP_FILE..."
+            unzip -o "$ZIP_FILE" -d extracted
+            rm "$ZIP_FILE"
+            mv extracted/* .
+            rm -rf extracted
+          else
+            echo "No zip file found."
+            exit 1
+          fi
+
+      - name: Commit and push extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Extracted and committed ZIP contents"
+          git push
