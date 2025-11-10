@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - TEMPLE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.0/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #d4af37, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #d4af37, #00d4ff);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .chart-container {
+            height: 400px;
+        }
+        
+        .metric-card {
+            transition: all 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-4px);
+        }
+        
+        .filter-button {
+            transition: all 0.3s ease;
+        }
+        
+        .filter-button.active {
+            background: linear-gradient(135deg, #d4af37, #00d4ff);
+            color: black;
+        }
+        
+        .transaction-row {
+            transition: all 0.3s ease;
+        }
+        
+        .transaction-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .export-button {
+            background: linear-gradient(135deg, #10b981, #059669);
+            transition: all 0.3s ease;
+        }
+        
+        .export-button:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            transform: scale(1.05);
+        }
+        
+        .date-picker {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .date-picker:focus {
+            border-color: #d4af37;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-black/20 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-8">
+                    <div class="text-2xl font-bold gradient-text">TEMPLE</div>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="index.html" class="nav-link text-white hover:text-yellow-400 font-medium">Dashboard</a>
+                        <a href="deposit.html" class="nav-link text-white hover:text-yellow-400 font-medium">Deposit</a>
+                        <a href="cards.html" class="nav-link text-white hover:text-yellow-400 font-medium">Cards</a>
+                        <a href="analytics.html" class="nav-link text-yellow-400 font-medium">Analytics</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:block text-sm text-white/80">
+                        <span class="text-green-400">●</span> Connected
+                    </div>
+                    <div class="w-10 h-10 bg-gradient-to-r from-yellow-400 to-blue-400 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">JD</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-6">
+            <!-- Page Header -->
+            <div class="flex items-center justify-between mb-12">
+                <div>
+                    <h1 class="text-4xl font-bold text-white mb-4">Analytics Dashboard</h1>
+                    <p class="text-white/60">Comprehensive insights into your financial activity</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button class="export-button text-white px-4 py-2 rounded-lg font-medium">
+                        Export Report
+                    </button>
+                    <button class="glass-card text-white px-4 py-2 rounded-lg font-medium hover:bg-white/10 transition-all">
+                        Settings
+                    </button>
+                </div>
+            </div>
+
+            <!-- Key Metrics -->
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="metric-card glass-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-gradient-to-r from-green-400 to-blue-400 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                            </svg>
+                        </div>
+                        <span class="text-green-400 text-sm">+12.5%</span>
+                    </div>
+                    <div class="text-2xl font-bold text-white mb-1" id="total-volume">$29,847.32</div>
+                    <div class="text-white/60 text-sm">Total Volume (30d)</div>
+                </div>
+
+                <div class="metric-card glass-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-red-400 text-sm">-2.3%</span>
+                    </div>
+                    <div class="text-2xl font-bold text-white mb-1" id="total-fees">$1,492.37</div>
+                    <div class="text-white/60 text-sm">Platform Fees (5%)</div>
+                </div>
+
+                <div class="metric-card glass-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-green-400 text-sm">+8.7%</span>
+                    </div>
+                    <div class="text-2xl font-bold text-white mb-1" id="avg-transaction">$127.45</div>
+                    <div class="text-white/60 text-sm">Avg Transaction</div>
+                </div>
+
+                <div class="metric-card glass-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-green-400 text-sm">+15.2%</span>
+                    </div>
+                    <div class="text-2xl font-bold text-white mb-1" id="savings">$742.83</div>
+                    <div class="text-white/60 text-sm">Savings vs Banks</div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid lg:grid-cols-2 gap-8 mb-12">
+                <!-- Spending Analytics -->
+                <div class="glass-card rounded-2xl p-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-white">Spending Analytics</h2>
+                        <div class="flex space-x-2">
+                            <button class="filter-button active px-3 py-1 rounded-lg text-sm font-medium">7D</button>
+                            <button class="filter-button px-3 py-1 rounded-lg text-sm font-medium">30D</button>
+                            <button class="filter-button px-3 py-1 rounded-lg text-sm font-medium">90D</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="spending-chart"></div>
+                </div>
+
+                <!-- Transaction Volume -->
+                <div class="glass-card rounded-2xl p-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-white">Transaction Volume</h2>
+                        <div class="flex space-x-2">
+                            <button class="filter-button active px-3 py-1 rounded-lg text-sm font-medium">Daily</button>
+                            <button class="filter-button px-3 py-1 rounded-lg text-sm font-medium">Weekly</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="volume-chart"></div>
+                </div>
+            </div>
+
+            <!-- Stablecoin Distribution -->
+            <div class="glass-card rounded-2xl p-8 mb-12">
+                <h2 class="text-2xl font-bold text-white mb-6">Stablecoin Distribution</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="chart-container" id="distribution-chart"></div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-green-400 rounded-full"></div>
+                                <span class="text-white font-medium">USDT</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-white font-bold">$15,420.50</div>
+                                <div class="text-white/60 text-sm">51.7%</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-blue-400 rounded-full"></div>
+                                <span class="text-white font-medium">USDC</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-white font-bold">$8,932.75</div>
+                                <div class="text-white/60 text-sm">29.9%</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-purple-400 rounded-full"></div>
+                                <span class="text-white font-medium">DAI</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-white font-bold">$5,675.25</div>
+                                <div class="text-white/60 text-sm">18.4%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction History -->
+            <div class="glass-card rounded-2xl p-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-white">Transaction History</h2>
+                    <div class="flex items-center space-x-4">
+                        <input type="date" class="date-picker px-3 py-2 rounded-lg text-white text-sm">
+                        <span class="text-white/60">to</span>
+                        <input type="date" class="date-picker px-3 py-2 rounded-lg text-white text-sm">
+                        <button class="filter-button px-4 py-2 rounded-lg text-sm font-medium">Apply Filter</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-white/10">
+                                <th class="text-left py-3 px-4 text-white/60 font-medium">Date</th>
+                                <th class="text-left py-3 px-4 text-white/60 font-medium">Type</th>
+                                <th class="text-left py-3 px-4 text-white/60 font-medium">Description</th>
+                                <th class="text-left py-3 px-4 text-white/60 font-medium">Amount</th>
+                                <th class="text-left py-3 px-4 text-white/60 font-medium">Status</th>
+                                <th class="text-left py-3 px-4 text-white/60 font-medium">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-table-body">
+                            <!-- Transactions will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center justify-between mt-6">
+                    <div class="text-white/60 text-sm">
+                        Showing <span id="showing-count">1-10</span> of <span id="total-count">234</span> transactions
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all text-sm">Previous</button>
+                        <button class="px-3 py-2 bg-yellow-400 text-black rounded-lg font-medium text-sm">1</button>
+                        <button class="px-3 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all text-sm">2</button>
+                        <button class="px-3 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all text-sm">3</button>
+                        <button class="px-3 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all text-sm">Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <div class="text-2xl font-bold gradient-text mb-4">TEMPLE</div>
+            <p class="text-white/60 text-sm">© 2024 TEMPLE Financial Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Analytics Dashboard
+        class AnalyticsDashboard {
+            constructor() {
+                this.charts = {};
+                this.transactions = [
+                    { date: '2024-01-15', type: 'deposit', description: 'Deposit from Binance', amount: 5000, currency: 'USDT', status: 'completed' },
+                    { date: '2024-01-14', type: 'card_payment', description: 'Amazon Purchase - Card ****1234', amount: -89.99, currency: 'USD', status: 'completed' },
+                    { date: '2024-01-13', type: 'withdrawal', description: 'Withdrawal to Coinbase', amount: -1000, currency: 'USDC', status: 'completed' },
+                    { date: '2024-01-12', type: 'card_payment', description: 'Netflix Subscription - Card ****5678', amount: -15.99, currency: 'USD', status: 'completed' },
+                    { date: '2024-01-11', type: 'deposit', description: 'Deposit from MetaMask', amount: 2500, currency: 'DAI', status: 'completed' },
+                    { date: '2024-01-10', type: 'card_payment', description: 'Starbucks - Card ****1234', amount: -5.67, currency: 'USD', status: 'completed' },
+                    { date: '2024-01-09', type: 'card_payment', description: 'Uber - Card ****5678', amount: -12.45, currency: 'USD', status: 'completed' },
+                    { date: '2024-01-08', type: 'deposit', description: 'Deposit from Kraken', amount: 3000, currency: 'USDT', status: 'completed' },
+                    { date: '2024-01-07', type: 'card_payment', description: 'Spotify - Card ****1234', amount: -9.99, currency: 'USD', status: 'completed' },
+                    { date: '2024-01-06', type: 'withdrawal', description: 'Withdrawal to Ledger', amount: -500, currency: 'USDC', status: 'completed' }
+                ];
+                
+                this.init();
+            }
+
+            init() {
+                this.initializeCharts();
+                this.renderTransactionTable();
+                this.setupEventListeners();
+                this.animateMetrics();
+            }
+
+            initializeCharts() {
+                this.initSpendingChart();
+                this.initVolumeChart();
+                this.initDistributionChart();
+            }
+
+            initSpendingChart() {
+                const chartDom = document.getElementById('spending-chart');
+                const myChart = echarts.init(chartDom);
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(26, 29, 41, 0.9)',
+                        borderColor: 'rgba(212, 175, 55, 0.3)',
+                        textStyle: {
+                            color: '#ffffff'
+                        }
+                    },
+                    legend: {
+                        data: ['Deposits', 'Withdrawals', 'Card Payments'],
+                        textStyle: {
+                            color: '#ffffff'
+                        },
+                        top: 10
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: ['Jan 6', 'Jan 7', 'Jan 8', 'Jan 9', 'Jan 10', 'Jan 11', 'Jan 12', 'Jan 13', 'Jan 14', 'Jan 15'],
+                        axisLine: {
+                            lineStyle: {
+                                color: 'rgba(255, 255, 255, 0.3)'
+                            }
+                        },
+                        axisLabel: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: {
+                            lineStyle: {
+                                color: 'rgba(255, 255, 255, 0.3)'
+                            }
+                        },
+                        axisLabel: {
+                            color: 'rgba(255, 255, 255, 0.7)',
+                            formatter: '${value}'
+                        },
+                        splitLine: {
+                            lineStyle: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    },
+                    series: [
+                        {
+                            name: 'Deposits',
+                            type: 'line',
+                            stack: 'Total',
+                            data: [0, 0, 3000, 0, 0, 2500, 0, 0, 0, 5000],
+                            lineStyle: {
+                                color: '#10b981'
+                            },
+                            areaStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0,
+                                    y: 0,
+                                    x2: 0,
+                                    y2: 1,
+                                    colorStops: [{
+                                        offset: 0, color: 'rgba(16, 185, 129, 0.3)'
+                                    }, {
+                                        offset: 1, color: 'rgba(16, 185, 129, 0.05)'
+                                    }]
+                                }
+                            }
+                        },
+                        {
+                            name: 'Withdrawals',
+                            type: 'line',
+                            stack: 'Total',
+                            data: [0, 0, 0, 0, 0, 0, 0, -1000, 0, 0],
+                            lineStyle: {
+                                color: '#ef4444'
+                            },
+                            areaStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0,
+                                    y: 0,
+                                    x2: 0,
+                                    y2: 1,
+                                    colorStops: [{
+                                        offset: 0, color: 'rgba(239, 68, 68, 0.3)'
+                                    }, {
+                                        offset: 1, color: 'rgba(239, 68, 68, 0.05)'
+                                    }]
+                                }
+                            }
+                        },
+                        {
+                            name: 'Card Payments',
+                            type: 'line',
+                            stack: 'Total',
+                            data: [0, -9.99, 0, -12.45, -5.67, 0, -15.99, 0, -89.99, 0],
+                            lineStyle: {
+                                color: '#f59e0b'
+                            },
+                            areaStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0,
+                                    y: 0,
+                                    x2: 0,
+                                    y2: 1,
+                                    colorStops: [{
+                                        offset: 0, color: 'rgba(245, 158, 11, 0.3)'
+                                    }, {
+                                        offset: 1, color: 'rgba(245, 158, 11, 0.05)'
+                                    }]
+                                }
+                            }
+                        }
+                    ]
+                };
+
+                myChart.setOption(option);
+                this.charts.spending = myChart;
+            }
+
+            initVolumeChart() {
+                const chartDom = document.getElementById('volume-chart');
+                const myChart = echarts.init(chartDom);
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(26, 29, 41, 0.9)',
+                        borderColor: 'rgba(212, 175, 55, 0.3)',
+                        textStyle: {
+                            color: '#ffffff'
+                        }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: ['Jan 6', 'Jan 7', 'Jan 8', 'Jan 9', 'Jan 10', 'Jan 11', 'Jan 12', 'Jan 13', 'Jan 14', 'Jan 15'],
+                        axisLine: {
+                            lineStyle: {
+                                color: 'rgba(255, 255, 255, 0.3)'
+                            }
+                        },
+                        axisLabel: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: {
+                            lineStyle: {
+                                color: 'rgba(255, 255, 255, 0.3)'
+                            }
+                        },
+                        axisLabel: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        },
+                        splitLine: {
+                            lineStyle: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    },
+                    series: [{
+                        data: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+                        type: 'bar',
+                        itemStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0,
+                                y: 0,
+                                x2: 0,
+                                y2: 1,
+                                colorStops: [{
+                                    offset: 0, color: '#d4af37'
+                                }, {
+                                    offset: 1, color: '#00d4ff'
+                                }]
+                            }
+                        },
+                        barWidth: '60%'
+                    }]
+                };
+
+                myChart.setOption(option);
+                this.charts.volume = myChart;
+            }
+
+            initDistributionChart() {
+                const chartDom = document.getElementById('distribution-chart');
+                const myChart = echarts.init(chartDom);
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: {
+                        trigger: 'item',
+                        backgroundColor: 'rgba(26, 29, 41, 0.9)',
+                        borderColor: 'rgba(212, 175, 55, 0.3)',
+                        textStyle: {
+                            color: '#ffffff'
+                        }
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        textStyle: {
+                            color: '#ffffff'
+                        }
+                    },
+                    series: [{
+                        name: 'Stablecoin Distribution',
+                        type: 'pie',
+                        radius: '50%',
+                        data: [
+                            { value: 15420.50, name: 'USDT', itemStyle: { color: '#10b981' } },
+                            { value: 8932.75, name: 'USDC', itemStyle: { color: '#3b82f6' } },
+                            { value: 5675.25, name: 'DAI', itemStyle: { color: '#8b5cf6' } }
+                        ],
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        },
+                        label: {
+                            color: '#ffffff'
+                        }
+                    }]
+                };
+
+                myChart.setOption(option);
+                this.charts.distribution = myChart;
+            }
+
+            renderTransactionTable() {
+                const tbody = document.getElementById('transaction-table-body');
+                tbody.innerHTML = '';
+
+                this.transactions.forEach((transaction, index) => {
+                    const row = document.createElement('tr');
+                    row.className = 'transaction-row border-b border-white/10';
+
+                    const typeColor = {
+                        'deposit': 'text-green-400',
+                        'withdrawal': 'text-red-400',
+                        'card_payment': 'text-yellow-400'
+                    }[transaction.type];
+
+                    const statusColor = {
+                        'completed': 'text-green-400',
+                        'pending': 'text-yellow-400',
+                        'failed': 'text-red-400'
+                    }[transaction.status];
+
+                    const amountColor = transaction.amount > 0 ? 'text-green-400' : 'text-red-400';
+                    const amountPrefix = transaction.amount > 0 ? '+' : '';
+
+                    row.innerHTML = `
+                        <td class="py-3 px-4 text-white">${transaction.date}</td>
+                        <td class="py-3 px-4">
+                            <span class="${typeColor} capitalize">${transaction.type.replace('_', ' ')}</span>
+                        </td>
+                        <td class="py-3 px-4 text-white">${transaction.description}</td>
+                        <td class="py-3 px-4">
+                            <span class="${amountColor} font-semibold">
+                                ${amountPrefix}$${Math.abs(transaction.amount).toFixed(2)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="${statusColor} capitalize">${transaction.status}</span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <button class="text-yellow-400 hover:text-yellow-300 text-sm font-medium">View Details</button>
+                        </td>
+                    `;
+
+                    tbody.appendChild(row);
+
+                    // Animate row appearance
+                    setTimeout(() => {
+                        row.style.opacity = '1';
+                        row.style.transform = 'translateX(0)';
+                    }, index * 50);
+                });
+
+                // Set initial styles for animation
+                document.querySelectorAll('.transaction-row').forEach(row => {
+                    row.style.opacity = '0';
+                    row.style.transform = 'translateX(-20px)';
+                    row.style.transition = 'all 0.3s ease';
+                });
+            }
+
+            setupEventListeners() {
+                // Filter buttons
+                document.querySelectorAll('.filter-button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const parent = e.target.parentElement;
+                        parent.querySelectorAll('.filter-button').forEach(btn => btn.classList.remove('active'));
+                        e.target.classList.add('active');
+                    });
+                });
+
+                // Export button
+                document.querySelector('.export-button').addEventListener('click', () => {
+                    this.exportReport();
+                });
+
+                // Resize charts on window resize
+                window.addEventListener('resize', () => {
+                    Object.values(this.charts).forEach(chart => {
+                        chart.resize();
+                    });
+                });
+            }
+
+            animateMetrics() {
+                // Animate metric numbers
+                const metrics = [
+                    { id: 'total-volume', target: 29847.32, prefix: '$' },
+                    { id: 'total-fees', target: 1492.37, prefix: '$' },
+                    { id: 'avg-transaction', target: 127.45, prefix: '$' },
+                    { id: 'savings', target: 742.83, prefix: '$' }
+                ];
+
+                metrics.forEach(metric => {
+                    const element = document.getElementById(metric.id);
+                    anime({
+                        targets: { value: 0 },
+                        value: metric.target,
+                        duration: 2000,
+                        easing: 'easeOutExpo',
+                        update: (anim) => {
+                            const value = anim.animatables[0].target.value;
+                            element.textContent = metric.prefix + value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+                        }
+                    });
+                });
+            }
+
+            exportReport() {
+                // Simulate report export
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 z-50 p-4 rounded-lg shadow-lg bg-green-500 text-white transform translate-x-full transition-transform duration-300';
+                notification.textContent = 'Report exported successfully!';
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 100);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(full)';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new AnalyticsDashboard();
+        });
+    </script>
+</body>
+</html>

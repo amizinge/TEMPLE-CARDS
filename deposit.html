@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deposit & Withdraw - TEMPLE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.0/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #d4af37, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #d4af37, #00d4ff);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .currency-selector {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .currency-selector:hover {
+            transform: translateY(-2px);
+        }
+        
+        .currency-selector.selected {
+            background: linear-gradient(135deg, #d4af37, #00d4ff);
+            transform: translateY(-2px);
+        }
+        
+        .qr-code {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #d4af37, #00d4ff);
+            height: 4px;
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        
+        .transaction-status {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .address-input {
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+        }
+        
+        .fee-calculator {
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-black/20 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-8">
+                    <div class="text-2xl font-bold gradient-text">TEMPLE</div>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="index.html" class="nav-link text-white hover:text-yellow-400 font-medium">Dashboard</a>
+                        <a href="deposit.html" class="nav-link text-yellow-400 font-medium">Deposit</a>
+                        <a href="cards.html" class="nav-link text-white hover:text-yellow-400 font-medium">Cards</a>
+                        <a href="analytics.html" class="nav-link text-white hover:text-yellow-400 font-medium">Analytics</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:block text-sm text-white/80">
+                        <span class="text-green-400">●</span> Connected
+                    </div>
+                    <div class="w-10 h-10 bg-gradient-to-r from-yellow-400 to-blue-400 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">JD</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-6">
+            <!-- Page Header -->
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-white mb-4">Deposit & Withdraw</h1>
+                <p class="text-white/60 max-w-2xl mx-auto">Manage your stablecoin deposits and withdrawals with real-time blockchain confirmations</p>
+            </div>
+
+            <!-- Balance Overview -->
+            <div class="glass-card rounded-2xl p-8 mb-8">
+                <h2 class="text-2xl font-bold text-white mb-6">Current Balances</h2>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-gradient-to-r from-green-400 to-blue-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <span class="text-white font-bold text-sm">₮</span>
+                        </div>
+                        <div class="text-2xl font-bold text-white" id="usdt-balance-deposit">15,420.50</div>
+                        <div class="text-sm text-white/60">USDT</div>
+                        <div class="text-xs text-green-400 mt-1">+$5,000.00 (48h)</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <span class="text-white font-bold text-sm">C</span>
+                        </div>
+                        <div class="text-2xl font-bold text-white" id="usdc-balance-deposit">8,932.75</div>
+                        <div class="text-sm text-white/60">USDC</div>
+                        <div class="text-xs text-green-400 mt-1">+$2,500.00 (72h)</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <span class="text-white font-bold text-sm">◈</span>
+                        </div>
+                        <div class="text-2xl font-bold text-white" id="dai-balance-deposit">5,675.25</div>
+                        <div class="text-sm text-white/60">DAI</div>
+                        <div class="text-xs text-green-400 mt-1">+$1,000.00 (24h)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Deposit Section -->
+                <div class="glass-card rounded-2xl p-8">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-r from-green-400 to-blue-400 rounded-full flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white">Deposit Stablecoins</h2>
+                    </div>
+
+                    <!-- Currency Selection -->
+                    <div class="mb-6">
+                        <label class="block text-white font-medium mb-3">Select Currency</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="currency-selector glass-card rounded-lg p-4 text-center selected" data-currency="usdt">
+                                <div class="text-2xl mb-2">₮</div>
+                                <div class="text-white font-medium">USDT</div>
+                                <div class="text-xs text-white/60">Tether</div>
+                            </div>
+                            <div class="currency-selector glass-card rounded-lg p-4 text-center" data-currency="usdc">
+                                <div class="text-2xl mb-2">C</div>
+                                <div class="text-white font-medium">USDC</div>
+                                <div class="text-xs text-white/60">USD Coin</div>
+                            </div>
+                            <div class="currency-selector glass-card rounded-lg p-4 text-center" data-currency="dai">
+                                <div class="text-2xl mb-2">◈</div>
+                                <div class="text-white font-medium">DAI</div>
+                                <div class="text-xs text-white/60">MakerDAO</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Amount Input -->
+                    <div class="mb-6">
+                        <label class="block text-white font-medium mb-3">Deposit Amount</label>
+                        <div class="relative">
+                            <input type="number" id="deposit-amount" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-yellow-400 focus:outline-none" placeholder="Enter amount">
+                            <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/60" id="selected-currency">USDT</div>
+                        </div>
+                    </div>
+
+                    <!-- Fee Calculator -->
+                    <div class="fee-calculator rounded-lg p-4 mb-6">
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="text-white/80">Deposit Amount:</span>
+                            <span class="text-white" id="display-amount">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="text-white/80">Network Fee:</span>
+                            <span class="text-white">$2.50</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-white/80">Total Received:</span>
+                            <span class="text-green-400 font-medium" id="total-received">$0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Generate Address Button -->
+                    <button id="generate-address" class="w-full bg-gradient-to-r from-green-400 to-blue-400 text-white font-semibold py-3 rounded-lg hover:from-green-300 hover:to-blue-300 transition-all duration-300 transform hover:scale-105">
+                        Generate Deposit Address
+                    </button>
+
+                    <!-- Deposit Address Display -->
+                    <div id="deposit-address-section" class="hidden mt-6">
+                        <div class="text-center mb-4">
+                            <div class="qr-code inline-block mb-4">
+                                <div class="w-32 h-32 bg-gradient-to-r from-green-400 to-blue-400 rounded-lg flex items-center justify-center">
+                                    <span class="text-white text-xs">QR Code</span>
+                                </div>
+                            </div>
+                            <div class="text-white font-medium mb-2">Scan QR Code or Copy Address</div>
+                        </div>
+                        
+                        <div class="relative">
+                            <input type="text" id="wallet-address" class="w-full address-input bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white text-sm" readonly>
+                            <button id="copy-address" class="absolute right-2 top-1/2 transform -translate-y-1/2 bg-yellow-400 text-black px-3 py-1 rounded text-xs font-medium hover:bg-yellow-300">
+                                Copy
+                            </button>
+                        </div>
+
+                        <!-- Transaction Status -->
+                        <div class="mt-6 p-4 bg-white/5 rounded-lg">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-white font-medium">Transaction Status</span>
+                                <span class="text-yellow-400 transaction-status" id="tx-status">Waiting for deposit...</span>
+                            </div>
+                            <div class="w-full bg-white/10 rounded-full h-2">
+                                <div class="progress-bar rounded-full h-2" id="confirmation-progress" style="width: 0%"></div>
+                            </div>
+                            <div class="text-xs text-white/60 mt-2">3 confirmations required</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Withdrawal Section -->
+                <div class="glass-card rounded-2xl p-8">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-r from-red-400 to-pink-400 rounded-full flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white">Withdraw Funds</h2>
+                    </div>
+
+                    <!-- Currency Selection -->
+                    <div class="mb-6">
+                        <label class="block text-white font-medium mb-3">Select Currency</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="currency-selector glass-card rounded-lg p-4 text-center selected" data-currency-withdraw="usdt">
+                                <div class="text-2xl mb-2">₮</div>
+                                <div class="text-white font-medium">USDT</div>
+                                <div class="text-xs text-white/60">Available: 15,420.50</div>
+                            </div>
+                            <div class="currency-selector glass-card rounded-lg p-4 text-center" data-currency-withdraw="usdc">
+                                <div class="text-2xl mb-2">C</div>
+                                <div class="text-white font-medium">USDC</div>
+                                <div class="text-xs text-white/60">Available: 8,932.75</div>
+                            </div>
+                            <div class="currency-selector glass-card rounded-lg p-4 text-center" data-currency-withdraw="dai">
+                                <div class="text-2xl mb-2">◈</div>
+                                <div class="text-white font-medium">DAI</div>
+                                <div class="text-xs text-white/60">Available: 5,675.25</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Withdrawal Address -->
+                    <div class="mb-6">
+                        <label class="block text-white font-medium mb-3">Withdrawal Address</label>
+                        <input type="text" id="withdrawal-address" class="w-full address-input bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-yellow-400 focus:outline-none" placeholder="Enter wallet address (0x...)">
+                        <div class="flex justify-between mt-2">
+                            <div class="text-xs text-white/60">ERC-20, TRC-20, or BEP-20 supported</div>
+                            <button class="text-yellow-400 hover:text-yellow-300 text-xs font-medium">Use Saved Address</button>
+                        </div>
+                    </div>
+
+                    <!-- Amount Input -->
+                    <div class="mb-6">
+                        <label class="block text-white font-medium mb-3">Withdrawal Amount</label>
+                        <div class="relative">
+                            <input type="number" id="withdrawal-amount" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-yellow-400 focus:outline-none" placeholder="Enter amount">
+                            <button class="absolute right-4 top-1/2 transform -translate-y-1/2 text-yellow-400 hover:text-yellow-300 text-sm font-medium" id="max-amount">MAX</button>
+                        </div>
+                    </div>
+
+                    <!-- Fee Calculator -->
+                    <div class="fee-calculator rounded-lg p-4 mb-6">
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="text-white/80">Withdrawal Amount:</span>
+                            <span class="text-white" id="withdraw-display-amount">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="text-white/80">Network Fee:</span>
+                            <span class="text-white">$5.00</span>
+                        </div>
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="text-white/80">Platform Fee (0.1%):</span>
+                            <span class="text-white" id="platform-fee">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-white/80">Total Received:</span>
+                            <span class="text-green-400 font-medium" id="withdraw-total-received">$0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Security Verification -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span class="text-white text-sm">2FA Verified</span>
+                            </div>
+                            <button class="text-yellow-400 hover:text-yellow-300 text-sm font-medium">Verify Again</button>
+                        </div>
+                    </div>
+
+                    <!-- Withdraw Button -->
+                    <button id="withdraw-funds" class="w-full bg-gradient-to-r from-red-400 to-pink-400 text-white font-semibold py-3 rounded-lg hover:from-red-300 hover:to-pink-300 transition-all duration-300 transform hover:scale-105">
+                        Withdraw Funds
+                    </button>
+
+                    <!-- Withdrawal Status -->
+                    <div id="withdrawal-status" class="hidden mt-6 p-4 bg-white/5 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-white font-medium">Transaction Status</span>
+                            <span class="text-yellow-400" id="withdraw-tx-status">Processing...</span>
+                        </div>
+                        <div class="w-full bg-white/10 rounded-full h-2 mb-2">
+                            <div class="progress-bar rounded-full h-2" id="withdraw-progress" style="width: 0%"></div>
+                        </div>
+                        <div class="text-xs text-white/60">Transaction Hash: <span id="tx-hash" class="text-yellow-400">0x1234...abcd</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="mt-12">
+                <div class="flex items-center justify-between mb-8">
+                    <h2 class="text-3xl font-bold text-white">Transaction History</h2>
+                    <div class="flex space-x-2">
+                        <button class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all">All</button>
+                        <button class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all">Deposits</button>
+                        <button class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all">Withdrawals</button>
+                    </div>
+                </div>
+                
+                <div class="glass-card rounded-xl overflow-hidden">
+                    <div class="divide-y divide-white/10" id="transaction-history">
+                        <!-- Transaction history will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <div class="text-2xl font-bold gradient-text mb-4">TEMPLE</div>
+            <p class="text-white/60 text-sm">© 2024 TEMPLE Financial Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Deposit/Withdrawal specific functionality
+        class DepositWithdrawalManager {
+            constructor() {
+                this.selectedDepositCurrency = 'usdt';
+                this.selectedWithdrawCurrency = 'usdt';
+                this.balances = {
+                    usdt: 15420.50,
+                    usdc: 8932.75,
+                    dai: 5675.25
+                };
+                
+                this.init();
+            }
+
+            init() {
+                this.setupCurrencySelectors();
+                this.setupAmountCalculators();
+                this.setupAddressGeneration();
+                this.setupWithdrawalProcess();
+                this.renderTransactionHistory();
+            }
+
+            setupCurrencySelectors() {
+                // Deposit currency selectors
+                document.querySelectorAll('[data-currency]').forEach(selector => {
+                    selector.addEventListener('click', () => {
+                        document.querySelectorAll('[data-currency]').forEach(s => s.classList.remove('selected'));
+                        selector.classList.add('selected');
+                        this.selectedDepositCurrency = selector.dataset.currency;
+                        document.getElementById('selected-currency').textContent = this.selectedDepositCurrency.toUpperCase();
+                        this.updateDepositCalculator();
+                    });
+                });
+
+                // Withdrawal currency selectors
+                document.querySelectorAll('[data-currency-withdraw]').forEach(selector => {
+                    selector.addEventListener('click', () => {
+                        document.querySelectorAll('[data-currency-withdraw]').forEach(s => s.classList.remove('selected'));
+                        selector.classList.add('selected');
+                        this.selectedWithdrawCurrency = selector.dataset.currencyWithdraw;
+                        this.updateWithdrawalCalculator();
+                    });
+                });
+            }
+
+            setupAmountCalculators() {
+                const depositInput = document.getElementById('deposit-amount');
+                const withdrawalInput = document.getElementById('withdrawal-amount');
+
+                depositInput.addEventListener('input', () => {
+                    this.updateDepositCalculator();
+                });
+
+                withdrawalInput.addEventListener('input', () => {
+                    this.updateWithdrawalCalculator();
+                });
+
+                // MAX button for withdrawal
+                document.getElementById('max-amount').addEventListener('click', () => {
+                    const maxAmount = this.balances[this.selectedWithdrawCurrency];
+                    withdrawalInput.value = maxAmount;
+                    this.updateWithdrawalCalculator();
+                });
+            }
+
+            updateDepositCalculator() {
+                const amount = parseFloat(document.getElementById('deposit-amount').value) || 0;
+                const networkFee = 2.50;
+                const totalReceived = amount - networkFee;
+
+                document.getElementById('display-amount').textContent = `$${amount.toFixed(2)}`;
+                document.getElementById('total-received').textContent = `$${Math.max(0, totalReceived).toFixed(2)}`;
+            }
+
+            updateWithdrawalCalculator() {
+                const amount = parseFloat(document.getElementById('withdrawal-amount').value) || 0;
+                const networkFee = 5.00;
+                const platformFee = amount * 0.001; // 0.1%
+                const totalReceived = amount - networkFee - platformFee;
+
+                document.getElementById('withdraw-display-amount').textContent = `$${amount.toFixed(2)}`;
+                document.getElementById('platform-fee').textContent = `$${platformFee.toFixed(2)}`;
+                document.getElementById('withdraw-total-received').textContent = `$${Math.max(0, totalReceived).toFixed(2)}`;
+            }
+
+            setupAddressGeneration() {
+                document.getElementById('generate-address').addEventListener('click', () => {
+                    const amount = parseFloat(document.getElementById('deposit-amount').value);
+                    if (!amount || amount <= 0) {
+                        alert('Please enter a valid deposit amount');
+                        return;
+                    }
+
+                    // Generate random wallet address
+                    const address = this.generateWalletAddress();
+                    document.getElementById('wallet-address').value = address;
+                    
+                    // Show address section
+                    document.getElementById('deposit-address-section').classList.remove('hidden');
+                    
+                    // Start confirmation simulation
+                    this.simulateDepositConfirmation();
+                });
+
+                // Copy address functionality
+                document.getElementById('copy-address').addEventListener('click', () => {
+                    const address = document.getElementById('wallet-address');
+                    address.select();
+                    document.execCommand('copy');
+                    
+                    const button = document.getElementById('copy-address');
+                    button.textContent = 'Copied!';
+                    setTimeout(() => {
+                        button.textContent = 'Copy';
+                    }, 2000);
+                });
+            }
+
+            setupWithdrawalProcess() {
+                document.getElementById('withdraw-funds').addEventListener('click', () => {
+                    const amount = parseFloat(document.getElementById('withdrawal-amount').value);
+                    const address = document.getElementById('withdrawal-address').value;
+
+                    if (!amount || amount <= 0) {
+                        alert('Please enter a valid withdrawal amount');
+                        return;
+                    }
+
+                    if (!address || address.length < 10) {
+                        alert('Please enter a valid wallet address');
+                        return;
+                    }
+
+                    if (amount > this.balances[this.selectedWithdrawCurrency]) {
+                        alert('Insufficient balance');
+                        return;
+                    }
+
+                    this.processWithdrawal(amount, address);
+                });
+            }
+
+            generateWalletAddress() {
+                const prefix = '0x';
+                const chars = '0123456789abcdef';
+                let address = prefix;
+                for (let i = 0; i < 40; i++) {
+                    address += chars[Math.floor(Math.random() * chars.length)];
+                }
+                return address;
+            }
+
+            simulateDepositConfirmation() {
+                const statusElement = document.getElementById('tx-status');
+                const progressElement = document.getElementById('confirmation-progress');
+                
+                let confirmations = 0;
+                const interval = setInterval(() => {
+                    confirmations++;
+                    const progress = (confirmations / 3) * 100;
+                    
+                    progressElement.style.width = `${progress}%`;
+                    statusElement.textContent = `${confirmations}/3 Confirmations`;
+                    
+                    if (confirmations >= 3) {
+                        clearInterval(interval);
+                        statusElement.textContent = 'Deposit Confirmed';
+                        statusElement.classList.remove('text-yellow-400');
+                        statusElement.classList.add('text-green-400');
+                        
+                        // Update balance
+                        const amount = parseFloat(document.getElementById('deposit-amount').value);
+                        this.balances[this.selectedDepositCurrency] += amount;
+                        this.updateBalanceDisplay();
+                    }
+                }, 2000);
+            }
+
+            processWithdrawal(amount, address) {
+                // Show withdrawal status
+                document.getElementById('withdrawal-status').classList.remove('hidden');
+                
+                const statusElement = document.getElementById('withdraw-tx-status');
+                const progressElement = document.getElementById('withdraw-progress');
+                const hashElement = document.getElementById('tx-hash');
+                
+                // Generate transaction hash
+                const txHash = '0x' + Array.from({length: 64}, () => 
+                    Math.floor(Math.random() * 16).toString(16)
+                ).join('');
+                hashElement.textContent = txHash.substring(0, 10) + '...' + txHash.substring(58);
+                
+                // Simulate withdrawal processing
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 20;
+                    progressElement.style.width = `${progress}%`;
+                    
+                    if (progress < 40) {
+                        statusElement.textContent = 'Processing...';
+                    } else if (progress < 80) {
+                        statusElement.textContent = 'Confirming...';
+                    } else if (progress < 100) {
+                        statusElement.textContent = 'Broadcasting...';
+                    } else {
+                        clearInterval(interval);
+                        statusElement.textContent = 'Completed';
+                        statusElement.classList.remove('text-yellow-400');
+                        statusElement.classList.add('text-green-400');
+                        
+                        // Update balance
+                        this.balances[this.selectedWithdrawCurrency] -= amount;
+                        this.updateBalanceDisplay();
+                        
+                        // Add to transaction history
+                        this.addTransactionToHistory({
+                            type: 'withdrawal',
+                            amount: -amount,
+                            currency: this.selectedWithdrawCurrency.toUpperCase(),
+                            address: address,
+                            hash: txHash
+                        });
+                    }
+                }, 1000);
+            }
+
+            updateBalanceDisplay() {
+                document.getElementById('usdt-balance-deposit').textContent = this.balances.usdt.toLocaleString('en-US', { maximumFractionDigits: 2 });
+                document.getElementById('usdc-balance-deposit').textContent = this.balances.usdc.toLocaleString('en-US', { maximumFractionDigits: 2 });
+                document.getElementById('dai-balance-deposit').textContent = this.balances.dai.toLocaleString('en-US', { maximumFractionDigits: 2 });
+            }
+
+            addTransactionToHistory(transaction) {
+                // This would normally add to a database
+                console.log('New transaction:', transaction);
+                setTimeout(() => {
+                    this.renderTransactionHistory();
+                }, 1000);
+            }
+
+            renderTransactionHistory() {
+                const container = document.getElementById('transaction-history');
+                const transactions = [
+                    { type: 'deposit', amount: 5000, currency: 'USDT', date: '2024-01-15', status: 'completed', hash: '0x1234...abcd' },
+                    { type: 'withdrawal', amount: -1000, currency: 'USDC', date: '2024-01-14', status: 'completed', hash: '0x5678...efgh' },
+                    { type: 'deposit', amount: 2500, currency: 'DAI', date: '2024-01-13', status: 'completed', hash: '0x9012...ijkl' }
+                ];
+
+                container.innerHTML = '';
+                transactions.forEach((tx, index) => {
+                    const txElement = document.createElement('div');
+                    txElement.className = 'transaction-item p-4 flex items-center justify-between';
+                    
+                    const isPositive = tx.amount > 0;
+                    const amountColor = isPositive ? 'text-green-400' : 'text-red-400';
+                    const typeIcon = isPositive ? 
+                        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>' :
+                        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>';
+
+                    txElement.innerHTML = `
+                        <div class="flex items-center space-x-4">
+                            <div class="w-10 h-10 bg-gradient-to-r ${isPositive ? 'from-green-400 to-blue-400' : 'from-red-400 to-pink-400'} rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    ${typeIcon}
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="font-semibold text-white capitalize">${tx.type}</div>
+                                <div class="text-sm text-white/60">${tx.date} • ${tx.status} • ${tx.hash}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-semibold ${amountColor}">
+                                ${isPositive ? '+' : ''}${Math.abs(tx.amount).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${tx.currency}
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(txElement);
+                    
+                    // Animate appearance
+                    setTimeout(() => {
+                        txElement.classList.add('animate-in');
+                    }, index * 100);
+                });
+            }
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new DepositWithdrawalManager();
+        });
+    </script>
+</body>
+</html>

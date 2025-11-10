@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card Management - TEMPLE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #d4af37, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #d4af37, #00d4ff);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .card-3d:hover {
+            transform: rotateY(5deg) rotateX(5deg) translateZ(20px);
+        }
+        
+        .virtual-card {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .virtual-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(212, 175, 55, 0.1) 50%, transparent 70%);
+            pointer-events: none;
+        }
+        
+        .card-chip {
+            background: linear-gradient(135deg, #d4af37, #f4d03f);
+            border-radius: 8px;
+            width: 40px;
+            height: 30px;
+            position: relative;
+        }
+        
+        .card-chip::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 15px;
+            background: #1a1d29;
+            border-radius: 3px;
+        }
+        
+        .status-active {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+        
+        .status-frozen {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+        
+        .status-expired {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+        
+        .modal {
+            backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.8);
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, #1a1d29 0%, #2d3748 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d4af37, #00d4ff);
+            cursor: pointer;
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d4af37, #00d4ff);
+            cursor: pointer;
+            border: none;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+            transform-origin: 50% 50%;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-black/20 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-8">
+                    <div class="text-2xl font-bold gradient-text">TEMPLE</div>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="index.html" class="nav-link text-white hover:text-yellow-400 font-medium">Dashboard</a>
+                        <a href="deposit.html" class="nav-link text-white hover:text-yellow-400 font-medium">Deposit</a>
+                        <a href="cards.html" class="nav-link text-yellow-400 font-medium">Cards</a>
+                        <a href="analytics.html" class="nav-link text-white hover:text-yellow-400 font-medium">Analytics</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:block text-sm text-white/80">
+                        <span class="text-green-400">●</span> Connected
+                    </div>
+                    <div class="w-10 h-10 bg-gradient-to-r from-yellow-400 to-blue-400 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">JD</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-24 pb-12">
+        <div class="max-w-7xl mx-auto px-6">
+            <!-- Page Header -->
+            <div class="flex items-center justify-between mb-12">
+                <div>
+                    <h1 class="text-4xl font-bold text-white mb-4">Card Management</h1>
+                    <p class="text-white/60">Issue and manage your virtual payment cards</p>
+                </div>
+                <button id="issue-new-card" class="bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-semibold px-6 py-3 rounded-lg hover:from-yellow-300 hover:to-yellow-500 transition-all duration-300 transform hover:scale-105">
+                    Issue New Card
+                </button>
+            </div>
+
+            <!-- Active Cards Grid -->
+            <div class="mb-12">
+                <h2 class="text-2xl font-bold text-white mb-6">Your Cards</h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="cards-grid">
+                    <!-- Cards will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Card Statistics -->
+            <div class="grid md:grid-cols-4 gap-6 mb-12">
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-white mb-2" id="total-cards">3</div>
+                    <div class="text-white/60 text-sm">Total Cards</div>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-green-400 mb-2" id="active-cards-count">2</div>
+                    <div class="text-white/60 text-sm">Active Cards</div>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-white mb-2" id="total-spent">$2,847.32</div>
+                    <div class="text-white/60 text-sm">Total Spent (30d)</div>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-yellow-400 mb-2" id="total-fees">$142.37</div>
+                    <div class="text-white/60 text-sm">Total Fees (5%)</div>
+                </div>
+            </div>
+
+            <!-- Recent Card Transactions -->
+            <div class="glass-card rounded-2xl p-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-white">Recent Card Transactions</h2>
+                    <div class="flex space-x-2">
+                        <button class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all text-sm">All Cards</button>
+                        <button class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all text-sm">Visa ****1234</button>
+                        <button class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all text-sm">Mastercard ****5678</button>
+                    </div>
+                </div>
+                
+                <div class="space-y-4" id="card-transactions">
+                    <!-- Transactions will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Issue New Card Modal -->
+    <div id="issue-card-modal" class="modal fixed inset-0 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="modal-content rounded-2xl p-8 max-w-md w-full">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-2xl font-bold text-white">Issue New Virtual Card</h3>
+                    <button id="close-modal" class="text-white/60 hover:text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Card Type Selection -->
+                <div class="mb-6">
+                    <label class="block text-white font-medium mb-3">Card Network</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="card-type-selector glass-card rounded-lg p-4 text-center cursor-pointer selected" data-type="visa">
+                            <div class="text-2xl mb-2">💳</div>
+                            <div class="text-white font-medium">Visa</div>
+                            <div class="text-xs text-white/60">Worldwide acceptance</div>
+                        </div>
+                        <div class="card-type-selector glass-card rounded-lg p-4 text-center cursor-pointer" data-type="mastercard">
+                            <div class="text-2xl mb-2">💳</div>
+                            <div class="text-white font-medium">Mastercard</div>
+                            <div class="text-xs text-white/60">Premium benefits</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Nickname -->
+                <div class="mb-6">
+                    <label class="block text-white font-medium mb-3">Card Nickname</label>
+                    <input type="text" id="card-nickname" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-yellow-400 focus:outline-none" placeholder="e.g., Shopping Card">
+                </div>
+
+                <!-- Spending Limit -->
+                <div class="mb-6">
+                    <label class="block text-white font-medium mb-3">Spending Limit</label>
+                    <div class="relative mb-4">
+                        <input type="number" id="spending-limit" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-yellow-400 focus:outline-none" placeholder="Enter limit (USD)">
+                        <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/60">USD</div>
+                    </div>
+                    <input type="range" id="limit-slider" class="slider w-full" min="100" max="10000" value="5000">
+                    <div class="flex justify-between text-xs text-white/60 mt-2">
+                        <span>$100</span>
+                        <span>$10,000</span>
+                    </div>
+                </div>
+
+                <!-- Issuance Fee -->
+                <div class="glass-card rounded-lg p-4 mb-6">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-white/80">Card Issuance Fee:</span>
+                        <span class="text-white">5.00%</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-white/80">Estimated Fee:</span>
+                        <span class="text-yellow-400 font-medium" id="issuance-fee">$0.00</span>
+                    </div>
+                </div>
+
+                <!-- Issue Button -->
+                <button id="confirm-issue" class="w-full bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-semibold py-3 rounded-lg hover:from-yellow-300 hover:to-yellow-500 transition-all duration-300 transform hover:scale-105">
+                    Issue Card - Pay 5% Fee
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card Details Modal -->
+    <div id="card-details-modal" class="modal fixed inset-0 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="modal-content rounded-2xl p-8 max-w-2xl w-full">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-2xl font-bold text-white" id="card-details-title">Card Details</h3>
+                    <button id="close-card-details" class="text-white/60 hover:text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Card Preview -->
+                    <div>
+                        <div class="virtual-card rounded-xl p-6 mb-6" id="detailed-card">
+                            <div class="flex justify-between items-start mb-8">
+                                <div class="card-chip"></div>
+                                <div class="text-white/80 text-sm" id="card-type-detailed">VISA</div>
+                            </div>
+                            <div class="text-white text-lg font-mono mb-4" id="card-number-detailed">4532 **** **** 1234</div>
+                            <div class="flex justify-between text-white/80 text-sm">
+                                <div>
+                                    <div class="text-white/60 text-xs">EXPIRY</div>
+                                    <div id="card-expiry-detailed">12/26</div>
+                                </div>
+                                <div>
+                                    <div class="text-white/60 text-xs">CVV</div>
+                                    <div id="card-cvv-detailed">123</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Status -->
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-white/80">Status</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 rounded-full status-active" id="card-status-indicator"></div>
+                                    <span class="text-white font-medium" id="card-status-text">Active</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-white/80">Issued</span>
+                                <span class="text-white" id="card-issued-date">Jan 15, 2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Controls -->
+                    <div class="space-y-6">
+                        <!-- Spending Limit -->
+                        <div>
+                            <label class="block text-white font-medium mb-3">Spending Limit</label>
+                            <div class="relative mb-4">
+                                <input type="number" id="edit-limit" class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:border-yellow-400 focus:outline-none">
+                                <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/60">USD</div>
+                            </div>
+                            <input type="range" id="edit-limit-slider" class="slider w-full" min="100" max="10000">
+                        </div>
+
+                        <!-- Current Usage -->
+                        <div class="glass-card rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-white font-medium">Current Usage</span>
+                                <span class="text-white font-bold" id="current-usage">$245.67 / $5,000</span>
+                            </div>
+                            <div class="w-full bg-white/10 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-green-400 to-blue-400 rounded-full h-2" id="usage-bar" style="width: 4.9%"></div>
+                            </div>
+                            <div class="text-xs text-white/60 mt-2">
+                                <span id="usage-percentage">4.9%</span> of limit used
+                            </div>
+                        </div>
+
+                        <!-- Card Actions -->
+                        <div class="space-y-3">
+                            <button id="freeze-card" class="w-full bg-gradient-to-r from-yellow-400 to-orange-400 text-black font-semibold py-3 rounded-lg hover:from-yellow-300 hover:to-orange-300 transition-all">
+                                Freeze Card
+                            </button>
+                            <button id="unfreeze-card" class="w-full bg-gradient-to-r from-green-400 to-blue-400 text-white font-semibold py-3 rounded-lg hover:from-green-300 hover:to-blue-300 transition-all hidden">
+                                Unfreeze Card
+                            </button>
+                            <button id="delete-card" class="w-full bg-gradient-to-r from-red-400 to-pink-400 text-white font-semibold py-3 rounded-lg hover:from-red-300 hover:to-pink-300 transition-all">
+                                Delete Card
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaction History for this card -->
+                <div class="mt-8">
+                    <h4 class="text-lg font-bold text-white mb-4">Recent Transactions</h4>
+                    <div class="space-y-3" id="individual-card-transactions">
+                        <!-- Transactions will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <div class="text-2xl font-bold gradient-text mb-4">TEMPLE</div>
+            <p class="text-white/60 text-sm">© 2024 TEMPLE Financial Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Card Management System
+        class CardManagementSystem {
+            constructor() {
+                this.cards = [
+                    {
+                        id: 1,
+                        type: 'visa',
+                        number: '4532 1234 5678 9012',
+                        cvv: '123',
+                        expiry: '12/26',
+                        nickname: 'Shopping Card',
+                        limit: 5000,
+                        spent: 245.67,
+                        status: 'active',
+                        issued: '2024-01-15'
+                    },
+                    {
+                        id: 2,
+                        type: 'mastercard',
+                        number: '5555 9876 5432 1098',
+                        cvv: '456',
+                        expiry: '08/27',
+                        nickname: 'Subscriptions',
+                        limit: 3000,
+                        spent: 89.99,
+                        status: 'active',
+                        issued: '2024-01-10'
+                    },
+                    {
+                        id: 3,
+                        type: 'visa',
+                        number: '4111 2468 1357 9024',
+                        cvv: '789',
+                        expiry: '03/28',
+                        nickname: 'Travel Card',
+                        limit: 2000,
+                        spent: 0,
+                        status: 'frozen',
+                        issued: '2024-01-05'
+                    }
+                ];
+
+                this.selectedCardType = 'visa';
+                this.currentCardId = null;
+                
+                this.init();
+            }
+
+            init() {
+                this.renderCards();
+                this.setupEventListeners();
+                this.renderCardTransactions();
+                this.updateStatistics();
+            }
+
+            renderCards() {
+                const grid = document.getElementById('cards-grid');
+                grid.innerHTML = '';
+
+                this.cards.forEach(card => {
+                    const cardElement = this.createCardElement(card);
+                    grid.appendChild(cardElement);
+                });
+            }
+
+            createCardElement(card) {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'card-3d glass-card rounded-xl p-6';
+                cardDiv.dataset.cardId = card.id;
+
+                const statusColor = {
+                    'active': 'bg-green-500',
+                    'frozen': 'bg-yellow-500',
+                    'expired': 'bg-red-500'
+                }[card.status];
+
+                const usagePercentage = (card.spent / card.limit) * 100;
+
+                cardDiv.innerHTML = `
+                    <div class="virtual-card rounded-lg p-6 mb-4">
+                        <div class="flex justify-between items-start mb-6">
+                            <div class="card-chip"></div>
+                            <div class="text-white/80 text-sm font-bold">${card.type.toUpperCase()}</div>
+                        </div>
+                        <div class="text-white text-lg font-mono mb-4">${card.number.replace(/\d{4}(?=\d)/g, '$1 ')}</div>
+                        <div class="flex justify-between text-white/80 text-sm">
+                            <div>
+                                <div class="text-white/60 text-xs">EXPIRY</div>
+                                <div>${card.expiry}</div>
+                            </div>
+                            <div>
+                                <div class="text-white/60 text-xs">CVV</div>
+                                <div>***</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-white font-medium">${card.nickname}</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-3 h-3 rounded-full ${statusColor}"></div>
+                                <span class="text-white text-sm capitalize">${card.status}</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-white/60">Spent</span>
+                                <span class="text-white">$${card.spent.toFixed(2)} / $${card.limit.toFixed(2)}</span>
+                            </div>
+                            <div class="w-full bg-white/10 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-green-400 to-blue-400 rounded-full h-2" style="width: ${usagePercentage}%"></div>
+                            </div>
+                            <div class="text-xs text-white/60">${usagePercentage.toFixed(1)}% of limit used</div>
+                        </div>
+
+                        <button class="w-full bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-semibold py-2 rounded-lg hover:from-yellow-300 hover:to-yellow-500 transition-all text-sm view-details-btn">
+                            View Details
+                        </button>
+                    </div>
+                `;
+
+                return cardDiv;
+            }
+
+            setupEventListeners() {
+                // Issue new card modal
+                document.getElementById('issue-new-card').addEventListener('click', () => {
+                    document.getElementById('issue-card-modal').classList.remove('hidden');
+                });
+
+                document.getElementById('close-modal').addEventListener('click', () => {
+                    document.getElementById('issue-card-modal').classList.add('hidden');
+                });
+
+                // Card type selection
+                document.querySelectorAll('.card-type-selector').forEach(selector => {
+                    selector.addEventListener('click', () => {
+                        document.querySelectorAll('.card-type-selector').forEach(s => s.classList.remove('selected'));
+                        selector.classList.add('selected');
+                        this.selectedCardType = selector.dataset.type;
+                    });
+                });
+
+                // Spending limit slider
+                const slider = document.getElementById('limit-slider');
+                const limitInput = document.getElementById('spending-limit');
+                const feeDisplay = document.getElementById('issuance-fee');
+
+                slider.addEventListener('input', (e) => {
+                    limitInput.value = e.target.value;
+                    this.updateIssuanceFee(parseInt(e.target.value), feeDisplay);
+                });
+
+                limitInput.addEventListener('input', (e) => {
+                    slider.value = e.target.value;
+                    this.updateIssuanceFee(parseInt(e.target.value), feeDisplay);
+                });
+
+                // Confirm issue card
+                document.getElementById('confirm-issue').addEventListener('click', () => {
+                    this.issueNewCard();
+                });
+
+                // View card details
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('view-details-btn')) {
+                        const cardId = parseInt(e.target.closest('.card-3d').dataset.cardId);
+                        this.showCardDetails(cardId);
+                    }
+                });
+
+                // Card details modal
+                document.getElementById('close-card-details').addEventListener('click', () => {
+                    document.getElementById('card-details-modal').classList.add('hidden');
+                });
+
+                // Card controls
+                document.getElementById('freeze-card').addEventListener('click', () => {
+                    this.freezeCard(this.currentCardId);
+                });
+
+                document.getElementById('unfreeze-card').addEventListener('click', () => {
+                    this.unfreezeCard(this.currentCardId);
+                });
+
+                document.getElementById('delete-card').addEventListener('click', () => {
+                    this.deleteCard(this.currentCardId);
+                });
+
+                // Edit limit slider in details
+                const editSlider = document.getElementById('edit-limit-slider');
+                const editLimitInput = document.getElementById('edit-limit');
+
+                editSlider.addEventListener('input', (e) => {
+                    editLimitInput.value = e.target.value;
+                    this.updateCardLimit(this.currentCardId, parseInt(e.target.value));
+                });
+            }
+
+            updateIssuanceFee(amount, feeDisplay) {
+                const fee = amount * 0.05; // 5% fee
+                feeDisplay.textContent = `$${fee.toFixed(2)}`;
+            }
+
+            issueNewCard() {
+                const nickname = document.getElementById('card-nickname').value || 'New Card';
+                const limit = parseInt(document.getElementById('spending-limit').value) || 5000;
+
+                const newCard = {
+                    id: Date.now(),
+                    type: this.selectedCardType,
+                    number: this.generateCardNumber(),
+                    cvv: Math.floor(Math.random() * 900) + 100,
+                    expiry: this.generateExpiry(),
+                    nickname: nickname,
+                    limit: limit,
+                    spent: 0,
+                    status: 'active',
+                    issued: new Date().toISOString().split('T')[0]
+                };
+
+                this.cards.push(newCard);
+                this.renderCards();
+                this.updateStatistics();
+                
+                // Close modal and reset form
+                document.getElementById('issue-card-modal').classList.add('hidden');
+                document.getElementById('card-nickname').value = '';
+                document.getElementById('spending-limit').value = '5000';
+                document.getElementById('limit-slider').value = '5000';
+
+                // Show success notification
+                this.showNotification('New card issued successfully!', 'success');
+            }
+
+            generateCardNumber() {
+                const prefixes = {
+                    visa: '4',
+                    mastercard: '5'
+                };
+
+                let number = prefixes[this.selectedCardType];
+                for (let i = 0; i < 15; i++) {
+                    number += Math.floor(Math.random() * 10);
+                }
+                return number;
+            }
+
+            generateExpiry() {
+                const month = Math.floor(Math.random() * 12) + 1;
+                const year = new Date().getFullYear() + Math.floor(Math.random() * 5) + 2;
+                return `${month.toString().padStart(2, '0')}/${(year % 100).toString()}`;
+            }
+
+            showCardDetails(cardId) {
+                this.currentCardId = cardId;
+                const card = this.cards.find(c => c.id === cardId);
+                
+                // Populate modal with card details
+                document.getElementById('card-details-title').textContent = card.nickname;
+                document.getElementById('card-type-detailed').textContent = card.type.toUpperCase();
+                document.getElementById('card-number-detailed').textContent = card.number.replace(/(\d{4})(?=\d)/g, '$1 ');
+                document.getElementById('card-expiry-detailed').textContent = card.expiry;
+                document.getElementById('card-cvv-detailed').textContent = card.cvv;
+                document.getElementById('card-issued-date').textContent = new Date(card.issued).toLocaleDateString();
+                
+                // Status
+                const statusIndicator = document.getElementById('card-status-indicator');
+                const statusText = document.getElementById('card-status-text');
+                statusIndicator.className = `w-3 h-3 rounded-full status-${card.status}`;
+                statusText.textContent = card.status.charAt(0).toUpperCase() + card.status.slice(1);
+
+                // Usage
+                const usagePercentage = (card.spent / card.limit) * 100;
+                document.getElementById('current-usage').textContent = `$${card.spent.toFixed(2)} / $${card.limit.toFixed(2)}`;
+                document.getElementById('usage-bar').style.width = `${usagePercentage}%`;
+                document.getElementById('usage-percentage').textContent = `${usagePercentage.toFixed(1)}%`;
+
+                // Edit controls
+                document.getElementById('edit-limit').value = card.limit;
+                document.getElementById('edit-limit-slider').value = card.limit;
+
+                // Control buttons
+                const freezeBtn = document.getElementById('freeze-card');
+                const unfreezeBtn = document.getElementById('unfreeze-card');
+                
+                if (card.status === 'active') {
+                    freezeBtn.classList.remove('hidden');
+                    unfreezeBtn.classList.add('hidden');
+                } else {
+                    freezeBtn.classList.add('hidden');
+                    unfreezeBtn.classList.remove('hidden');
+                }
+
+                // Render individual card transactions
+                this.renderIndividualCardTransactions(cardId);
+
+                // Show modal
+                document.getElementById('card-details-modal').classList.remove('hidden');
+            }
+
+            renderIndividualCardTransactions(cardId) {
+                const container = document.getElementById('individual-card-transactions');
+                const transactions = [
+                    { merchant: 'Amazon', amount: 89.99, date: '2024-01-14', status: 'completed' },
+                    { merchant: 'Netflix', amount: 15.99, date: '2024-01-13', status: 'completed' },
+                    { merchant: 'Starbucks', amount: 5.67, date: '2024-01-12', status: 'completed' }
+                ];
+
+                container.innerHTML = '';
+                transactions.forEach((tx, index) => {
+                    const txElement = document.createElement('div');
+                    txElement.className = 'flex items-center justify-between p-3 bg-white/5 rounded-lg';
+                    
+                    txElement.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-gradient-to-r from-red-400 to-pink-400 rounded-full flex items-center justify-center">
+                                <span class="text-white text-xs font-bold">${tx.merchant.charAt(0)}</span>
+                            </div>
+                            <div>
+                                <div class="text-white font-medium text-sm">${tx.merchant}</div>
+                                <div class="text-white/60 text-xs">${tx.date}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-red-400 font-semibold">-$${tx.amount.toFixed(2)}</div>
+                            <div class="text-green-400 text-xs">${tx.status}</div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(txElement);
+                });
+            }
+
+            freezeCard(cardId) {
+                const card = this.cards.find(c => c.id === cardId);
+                if (card) {
+                    card.status = 'frozen';
+                    this.renderCards();
+                    this.showCardDetails(cardId); // Refresh modal
+                    this.showNotification('Card frozen successfully', 'success');
+                }
+            }
+
+            unfreezeCard(cardId) {
+                const card = this.cards.find(c => c.id === cardId);
+                if (card) {
+                    card.status = 'active';
+                    this.renderCards();
+                    this.showCardDetails(cardId); // Refresh modal
+                    this.showNotification('Card unfrozen successfully', 'success');
+                }
+            }
+
+            deleteCard(cardId) {
+                if (confirm('Are you sure you want to delete this card? This action cannot be undone.')) {
+                    this.cards = this.cards.filter(c => c.id !== cardId);
+                    this.renderCards();
+                    this.updateStatistics();
+                    document.getElementById('card-details-modal').classList.add('hidden');
+                    this.showNotification('Card deleted successfully', 'success');
+                }
+            }
+
+            updateCardLimit(cardId, newLimit) {
+                const card = this.cards.find(c => c.id === cardId);
+                if (card) {
+                    card.limit = newLimit;
+                    this.renderCards();
+                    this.updateStatistics();
+                }
+            }
+
+            updateStatistics() {
+                const totalCards = this.cards.length;
+                const activeCards = this.cards.filter(c => c.status === 'active').length;
+                const totalSpent = this.cards.reduce((sum, card) => sum + card.spent, 0);
+                const totalFees = totalSpent * 0.05; // 5% fee on all transactions
+
+                document.getElementById('total-cards').textContent = totalCards;
+                document.getElementById('active-cards-count').textContent = activeCards;
+                document.getElementById('total-spent').textContent = `$${totalSpent.toFixed(2)}`;
+                document.getElementById('total-fees').textContent = `$${totalFees.toFixed(2)}`;
+            }
+
+            renderCardTransactions() {
+                const container = document.getElementById('card-transactions');
+                const transactions = [
+                    { card: 'Visa ****1234', merchant: 'Amazon', amount: 89.99, date: '2024-01-14', status: 'completed' },
+                    { card: 'Mastercard ****5678', merchant: 'Netflix', amount: 15.99, date: '2024-01-13', status: 'completed' },
+                    { card: 'Visa ****1234', merchant: 'Starbucks', amount: 5.67, date: '2024-01-12', status: 'completed' },
+                    { card: 'Mastercard ****5678', merchant: 'Spotify', amount: 9.99, date: '2024-01-11', status: 'completed' },
+                    { card: 'Visa ****1234', merchant: 'Uber', amount: 12.45, date: '2024-01-10', status: 'completed' }
+                ];
+
+                container.innerHTML = '';
+                transactions.forEach((tx, index) => {
+                    const txElement = document.createElement('div');
+                    txElement.className = 'transaction-item flex items-center justify-between p-4 bg-white/5 rounded-lg';
+                    
+                    txElement.innerHTML = `
+                        <div class="flex items-center space-x-4">
+                            <div class="w-10 h-10 bg-gradient-to-r from-red-400 to-pink-400 rounded-full flex items-center justify-center">
+                                <span class="text-white text-sm font-bold">${tx.merchant.charAt(0)}</span>
+                            </div>
+                            <div>
+                                <div class="text-white font-medium">${tx.merchant}</div>
+                                <div class="text-white/60 text-sm">${tx.card} • ${tx.date}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-red-400 font-semibold">-$${tx.amount.toFixed(2)}</div>
+                            <div class="text-green-400 text-sm">${tx.status}</div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(txElement);
+                    
+                    // Animate appearance
+                    setTimeout(() => {
+                        txElement.classList.add('animate-in');
+                    }, index * 100);
+                });
+            }
+
+            showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                notification.className = `fixed top-20 right-6 z-50 p-4 rounded-lg shadow-lg ${
+                    type === 'success' ? 'bg-green-500' : 'bg-red-500'
+                } text-white transform translate-x-full transition-transform duration-300`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 100);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(full)';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new CardManagementSystem();
+        });
+    </script>
+</body>
+</html>
